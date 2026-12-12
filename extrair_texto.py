@@ -1,20 +1,32 @@
 import os
 import re
+from pathlib import Path
+
 from tqdm import tqdm
 import google.generativeai as genai
 
-# Diretórios
-INPUT_DIR = "/home/alek/PycharmProjects/PythonProject/documentos_separados"
-OUTPUT_DIR = "/home/alek/PycharmProjects/PythonProject/texts_extraidos"
+# Diretórios (relativos à raiz do projeto)
+BASE_DIR = Path(__file__).resolve().parent
+INPUT_DIR = BASE_DIR / "documentos_separados"
+OUTPUT_DIR = BASE_DIR / "texts_extraidos"
 
 # Configuração da API Gemini
-genai.configure(api_key="")
+# A chave vem do ambiente: copie .env.example para .env e preencha GEMINI_API_KEY.
+API_KEY = os.environ.get("GEMINI_API_KEY")
+if not API_KEY:
+    raise RuntimeError(
+        "Variável de ambiente GEMINI_API_KEY não definida. "
+        "Copie .env.example para .env e preencha a chave, ou exporte a variável no shell."
+    )
+genai.configure(api_key=API_KEY)
+
 
 def limpar_texto(texto: str) -> str:
     """Limpa e normaliza o texto extraído."""
     texto = re.sub(r'\s+', ' ', texto)
     texto = re.sub(r'–', '-', texto)
     return texto.strip()
+
 
 def extrair_texto_via_gemini(caminho_pdf: str) -> str:
     """
@@ -43,10 +55,14 @@ def extrair_texto_via_gemini(caminho_pdf: str) -> str:
         print(f"Erro ao processar {os.path.basename(caminho_pdf)}: {e}")
         return ""
 
-def processar_pdfs(pasta_entrada: str = INPUT_DIR):
+
+def processar_pdfs(pasta_entrada: Path = INPUT_DIR):
     """Processa todos os PDFs da pasta e salva o texto extraído em .txt."""
-    if not os.path.exists(OUTPUT_DIR):
-        os.makedirs(OUTPUT_DIR)
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
+    if not Path(pasta_entrada).exists():
+        print(f"Pasta de entrada não encontrada: {pasta_entrada}")
+        return
 
     arquivos_pdf = [f for f in os.listdir(pasta_entrada) if f.lower().endswith(".pdf")]
     if not arquivos_pdf:
@@ -58,7 +74,7 @@ def processar_pdfs(pasta_entrada: str = INPUT_DIR):
         texto_extraido = extrair_texto_via_gemini(caminho_pdf)
 
         nome_saida = os.path.splitext(arquivo)[0] + ".txt"
-        caminho_saida = os.path.join(OUTPUT_DIR, nome_saida)
+        caminho_saida = OUTPUT_DIR / nome_saida
 
         with open(caminho_saida, "w", encoding="utf-8") as f:
             f.write(texto_extraido)
