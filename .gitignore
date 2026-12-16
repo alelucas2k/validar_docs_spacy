@@ -1,0 +1,16 @@
+# Segredos
+.env
+
+# Dados de entrada e saída
+documentos_separados/
+texts_extraidos/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Editores
+.idea/
+.vscode/
